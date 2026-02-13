@@ -1,0 +1,12 @@
+{
+  "name": "imc-app",
+  "version": "1.0.0",
+  "description": "Aplicação Full Stack para cálculo de IMC com uma pipeline DevOps",
+  "main": "imc.js",
+  "scripts": {
+    "start": "node imc.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

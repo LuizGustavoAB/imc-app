@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cálculo de IMC</title>
+</head>
+<body>
+  <h1>Calculadora de IMC</h1>
+
+  <form id="imcForm">
+    <label>Peso (kg):
+      <input type="number" step="0.01" name="peso" required placeholder="Ex: 120 ou 63,57">
+    </label>
+    <br><br>
+    <label>Altura (m ou cm):
+      <input type="number" step="0.01" name="altura" required placeholder="Ex: 1.68 ou 168">
+    </label>
+    <br><br>
+    <button type="submit">Calcular IMC</button>
+  </form>
+
+  <h2 id="resultado"></h2>
+
+  <script>
+    const form      = document.getElementById('imcForm');
+    const resultado = document.getElementById('resultado');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      let formData = new FormData(form);
+      let peso     = parseFloat(formData.get('peso'));
+      let altura   = parseFloat(formData.get('altura'));
+
+      //Verificação para evitar erro do usuário. Se a altura for maior que 3 a aplicação assume que o valor informado é em centímetros.
+      if (altura > 3) 
+        altura = altura / 100;
+
+      //Verificação para evitar erro do usuário. Se o peso for maior que 350 a aplicação assume que o valor informado está errado
+      // e divide por 100.
+      if (peso > 350)
+        peso = peso / 100;
+
+      const data = {peso, altura};
+
+      try {
+        const res = await fetch('/imc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const json = await res.json();
+
+        if (res.ok) {
+          resultado.textContent = `Seu IMC é ${json.imc} - Classificação: ${json.classificacao}`;
+        } else {
+          resultado.textContent = `Não foi possível calcular seu IMC. Ocorreu o erro: ${json.erro}`;
+        }
+      } catch (err) {
+        resultado.textContent = 'Erro ao conectar com a aplicação de Cálculo de IMC.';
+      }
+    });
+  </script>
+</body>
+</html>

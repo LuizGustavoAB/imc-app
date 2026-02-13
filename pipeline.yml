@@ -1,0 +1,41 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  APP_NAME: imc-app
+  PORT: 8080
+  IMAGE_NAME: imc-app
+
+build:
+  stage: build
+  script:
+    - echo "Build da imagem Docker"
+    - docker build -t $IMAGE_NAME .
+
+test:
+  stage: test
+  script:
+    - echo "Container de testes"
+    - docker run -d -p $PORT:$PORT --name test-container $IMAGE_NAME
+    - sleep 5
+    - echo "Testando a aplicação"
+    - HTTP_STATUS=$(curl -o /dev/null -s -w "%{http_code}" http://localhost:$PORT/imc.html)
+    - '[ "$HTTP_STATUS" -eq 200 ]' || (echo "Não foi possível conectar com a aplicação - retornou HTTP" && exit 1)
+    - echo "Sucesso ao se conectar com a aplicação!"
+    - echo "Teste do endpoint /imc"
+    - RESPONSE=$(curl -s -X POST http://localhost:$PORT/imc -H "Content-Type: application/json" -d '{"peso":70,"altura":1.75,"sexo":"M"}')
+    - echo "Resposta do POST: $RESPONSE"
+    - echo "$RESPONSE" | grep -q '"imc":"22.86"' || (echo "Falha ao cálcular o IMC" && exit 1)
+    - echo "Testes concluídos com sucesso"
+    - docker rm -f test-container
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Deploy da aplicação"
+    - docker rm -f $APP_NAME || true
+    - docker run -d -p $PORT:$PORT --name $APP_NAME $IMAGE_NAME
+    - echo "✅ Aplicação no ar! Acesse: http://localhost:$PORT"
+  when: on_success
